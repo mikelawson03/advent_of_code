@@ -13,8 +13,34 @@ type Product struct {
 	Count int
 }
 
+func multiplyCodes(codes []Product) int {
+	p := 1
+	for _, product := range codes {
+		n, err := strconv.Atoi(product.Code)
+		if err != nil {
+			log.Fatal(err)
+		}
+		p *= n
+	}
+
+	return p
+}
+
+func insertProduct(codes []Product, code string, count, i int) {
+	for j := len(codes) - 1; j > i; j-- {
+		codes[j] = codes[j-1]
+	}
+
+	codes[i] = Product{
+		Code:  code,
+		Count: count,
+	}
+
+}
+
 func main() {
-	var top [3]Product
+	top := make([]Product, 3)
+	bottom := make([]Product, 3)
 
 	f, err := os.Open("input.csv")
 	if err != nil {
@@ -23,44 +49,39 @@ func main() {
 
 	defer f.Close()
 
-	d := make(map[string]int)
+	counts := make(map[string]int)
 
 	scanner := bufio.NewScanner(f)
 
 	for scanner.Scan() {
-		d[scanner.Text()]++
+		counts[scanner.Text()]++
 	}
 
 	if err := scanner.Err(); err != nil {
 		log.Fatal(err)
 	}
 
-	for code, count := range d {
+	for code, count := range counts {
 		for i := range top {
 			if count > top[i].Count {
-				for j := len(top) - 1; j > i; j-- {
-					top[j] = top[j-1]
-				}
+				insertProduct(top, code, count, i)
 
-				top[i] = Product{
-					Code:  code,
-					Count: count,
-				}
+				break
+			}
+		}
+
+		for i := range bottom {
+			if count < bottom[i].Count || bottom[i].Count == 0 {
+				insertProduct(bottom, code, count, i)
 
 				break
 			}
 		}
 	}
 
-	p := 1
-	for _, product := range top {
-		n, err := strconv.Atoi(product.Code)
-		if err != nil {
-			log.Fatal(err)
-		}
-		fmt.Println(n)
-		p = p * n
-	}
+	topProduct := multiplyCodes(top)
+	bottomProduct := multiplyCodes(bottom)
 
-	fmt.Println(p)
+	fmt.Println("Product of most common IDs:", topProduct)
+	fmt.Println("Product of least common IDs:", bottomProduct)
 }
