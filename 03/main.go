@@ -7,6 +7,11 @@ import (
 	"os"
 )
 
+type Point struct {
+	X int
+	Y int
+}
+
 func main() {
 	f, err := os.Open("map.txt")
 	if err != nil {
@@ -16,39 +21,53 @@ func main() {
 	defer f.Close()
 
 	var treeMap []string
+	var trees []Point
+	rowNumber := 0
 
 	scanner := bufio.NewScanner(f)
 
 	for scanner.Scan() {
-		treeMap = append(treeMap, scanner.Text())
+		row := scanner.Text()
+		treeMap = append(treeMap, row)
+		for i, char := range row {
+			if char == '#' {
+				trees = append(trees, Point{
+					X: i,
+					Y: rowNumber,
+				})
+			}
+		}
+
+		rowNumber++
 	}
 
 	if err := scanner.Err(); err != nil {
 		log.Fatal(err)
 	}
 
-	count := make(map[int][]int)
-	fmt.Println(count)
-
 	squareCount := 0
 
-	for y1, row := range treeMap {
-		for x1, char1 := range row {
-			if char1 == '#' {
-				for i, char2 := range row[x1+1:] {
-					if char2 == '#' {
+	for i, a := range trees {
+		for _, b := range trees[i+1:] {
+			if b.X <= a.X {
+				continue
+			}
 
-						x2 := x1 + i + 1
-						y2 := y1 + i + 1
+			xShift := b.X - a.X
+			yShift := b.Y - a.Y
 
-						if y2 > len(treeMap)-1 {
-							break
-						}
-						if treeMap[y2][x1] == '#' && treeMap[y2][x2] == '#' {
-							squareCount++
-						}
-					}
-				}
+			x3 := b.X - yShift
+			y3 := b.Y + xShift
+
+			x4 := a.X - yShift
+			y4 := a.Y + xShift
+
+			if y3 >= len(treeMap) || x4 < 0 {
+				continue
+			}
+
+			if treeMap[y3][x3] == '#' && treeMap[y4][x4] == '#' {
+				squareCount++
 			}
 		}
 	}
